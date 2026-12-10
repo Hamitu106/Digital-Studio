@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OAuth 2.1 | Digital Studio</title>
+<link rel="icon" href="Logo%20studio.jpg" type="image/jpeg">
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
+
+body{
+  min-height:100vh;
+  font-family:Tahoma,Arial,sans-serif;
+  color:#fff;
+  background:
+    radial-gradient(ellipse at 50% 0%,#102b58 0%,transparent 55%),
+    linear-gradient(145deg,#020713,#050d20 55%,#020611);
+  overflow-x:hidden;
+}
+
+.stars{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%,#ffffff90 50%,transparent),
+    radial-gradient(1px 1px at 70% 20%,#ffffff80 50%,transparent),
+    radial-gradient(2px 2px at 85% 70%,#ffffff70 50%,transparent),
+    radial-gradient(1px 1px at 40% 80%,#ffffff80 50%,transparent),
+    radial-gradient(1px 1px at 10% 65%,#ffffff70 50%,transparent);
+  background-size:250px 250px;
+  animation:stars 35s linear infinite;
+  opacity:.7;
+}
+
+@keyframes stars{
+  from{transform:translateY(0)}
+  to{transform:translateY(-250px)}
+}
+
+header{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:20px 7%;
+  border-bottom:1px solid #ffffff12;
+  background:#02081770;
+  backdrop-filter:blur(15px);
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.brand img{
+  width:43px;
+  height:43px;
+  object-fit:cover;
+  border-radius:13px;
+  border:1px solid #398cff55;
+}
+
+.brand-name{
+  font-size:17px;
+  font-weight:bold;
+}
+
+.brand-sub{
+  font-size:10px;
+  color:#7ba9e8;
+  margin-top:5px;
+  direction:ltr;
+  text-align:right;
+}
+
+.header-label{
+  color:#83baff;
+  font-size:11px;
+  letter-spacing:2px;
+  direction:ltr;
+}
+
+main{
+  position:relative;
+  z-index:1;
+  width:min(900px,92%);
+  margin:65px auto;
+}
+
+.panel{
+  border:1px solid #3978c94a;
+  border-radius:25px;
+  padding:38px;
+  background:linear-gradient(145deg,#0b1c35e8,#071225ed);
+  box-shadow:0 20px 80px #0008,0 0 45px #1265c51a;
+}
+
+.tag{
+  display:inline-block;
+  direction:ltr;
+  color:#79b9ff;
+  background:#15396a55;
+  border:1px solid #398cff50;
+  padding:8px 14px;
+  border-radius:30px;
+  font-size:11px;
+  letter-spacing:2px;
+}
+
+h1{
+  font-size:clamp(30px,6vw,48px);
+  margin:25px 0 15px;
+  direction:ltr;
+  text-align:right;
+}
+
+h1 span{
+  color:#55a5ff;
+}
+
+.subtitle{
+  color:#a9bdd8;
+  line-height:2.2;
+  font-size:14px;
+}
+
+.section-title{
+  font-size:18px;
+  margin:35px 0 18px;
+}
+
+.features{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:13px;
+}
+
+.feature{
+  padding:17px;
+  border:1px solid #ffffff12;
+  background:#ffffff06;
+  border-radius:15px;
+}
+
+.feature strong{
+  display:block;
+  color:#a9d2ff;
+  font-size:14px;
+  margin-bottom:9px;
+}
+
+.feature p{
+  color:#8da5c4;
+  font-size:12px;
+  line-height:2;
+}
+
+.info{
+  margin-top:25px;
+  padding:17px;
+  border-right:3px solid #438fff;
+  border-radius:10px;
+  background:#102b4b66;
+  color:#a9bdd8;
+  font-size:12px;
+  line-height:2.2;
+}
+
+.primary{
+  display:block;
+  width:100%;
+  margin-top:30px;
+  padding:16px;
+  border:0;
+  border-radius:13px;
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  font-family:inherit;
+  cursor:pointer;
+  background:linear-gradient(100deg,#1765c9,#318fff);
+  box-shadow:0 8px 30px #1475e344;
+  transition:.2s;
+}
+
+.primary:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 35px #1475e366;
+}
+
+.secondary{
+  padding:13px 20px;
+  border:1px solid #ffffff25;
+  border-radius:12px;
+  background:#ffffff08;
+  color:#c8d9ef;
+  font-family:inherit;
+  cursor:pointer;
+}
+
+#requestPage{
+  display:none;
+}
+
+#requestPage.active{
+  display:block;
+  animation:appear .35s ease;
+}
+
+#homePage.hidden{
+  display:none;
+}
+
+@keyframes appear{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.form-description{
+  color:#9db3d1;
+  font-size:13px;
+  line-height:2;
+  margin:15px 0 25px;
+}
+
+.form-group{
+  margin-bottom:19px;
+}
+
+.form-group label{
+  display:block;
+  color:#c4d7f0;
+  font-size:13px;
+  margin-bottom:9px;
+}
+
+.form-group input,
+.form-group textarea{
+  width:100%;
+  padding:14px;
+  color:white;
+  background:#020b1b;
+  border:1px solid #28466d;
+  border-radius:11px;
+  outline:none;
+  font-family:inherit;
+  font-size:13px;
+  direction:ltr;
+  text-align:left;
+}
+
+.form-group textarea{
+  min-height:105px;
+  resize:vertical;
+  direction:rtl;
+  text-align:right;
+}
+
+.form-group input:focus,
+.form-group textarea:focus{
+  border-color:#3997ff;
+  box-shadow:0 0 0 3px #318fff18;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder{
+  color:#617894;
+}
+
+.form-note{
+  color:#7891b0;
+  font-size:11px;
+  line-height:2;
+  margin-top:20px;
+}
+
+.message{
+  display:none;
+  margin-top:20px;
+  padding:15px;
+  border-radius:12px;
+  background:#102e4c;
+  border:1px solid #398cff55;
+  color:#b9d8ff;
+  font-size:12px;
+  line-height:2;
+}
+
+footer{
+  position:relative;
+  z-index:1;
+  text-align:center;
+  padding:25px 15px;
+  color:#607894;
+  font-size:11px;
+  border-top:1px solid #ffffff10;
+}
+
+@media(max-width:600px){
+  header{padding:16px 5%}
+  main{margin:35px auto}
+  .panel{padding:23px 18px}
+  .features{grid-template-columns:1fr}
+  .header-label{font-size:9px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="stars"></div>
+
+<header>
+  <div class="brand">
+    <img src="Logo%20studio.jpg" alt="Digital Studio">
+    <div>
+      <div class="brand-name">Digital Studio</div>
+      <div class="brand-sub">DEVELOPER CENTER</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:15px">
+    <a href="index.html" style="
+      color:#a9d2ff;
+      text-decoration:none;
+      border:1px solid #398cff55;
+      background:#15396a55;
+      padding:10px 14px;
+      border-radius:10px;
+      font-size:12px;
+      white-space:nowrap;
+    ">← بازگشت</a>
+    <div class="header-label">OAUTH 2.1</div>
+  </div>
+</header>
+
+<main>
+
+<section class="panel" id="homePage">
+
+  <span class="tag">AUTHENTICATION SYSTEM</span>
+
+  <h1>OAuth <span>2.1</span></h1>
+
+  <p class="subtitle">
+    اتصال امن برنامه‌ها به Digital Studio
+    <br>
+    با استفاده از استاندارد OAuth، برنامه‌ها می‌توانند با اجازه‌ی
+    کاربران به اطلاعات حساب آن‌ها دسترسی پیدا کنند؛ بدون اینکه
+    نیازی به دریافت رمز عبور کاربران داشته باشند.
+  </p>
+
+  <h2 class="section-title">OAuth 2.1 چه کاری انجام می‌دهد؟</h2>
+
+  <div class="features">
+
+    <div class="feature">
+      <strong>🔐 احراز هویت امن</strong>
+      <p>کاربران از طریق سیستم حساب کاربری Digital Studio شناسایی می‌شوند.</p>
+    </div>
+
+    <div class="feature">
+      <strong>🛡️ مدیریت دسترسی‌ها</strong>
+      <p>کاربر می‌تواند درخواست دسترسی برنامه را بررسی و تأیید یا رد کند.</p>
+    </div>
+
+    <div class="feature">
+      <strong>👤 اطلاعات حساب</strong>
+      <p>برنامه‌ها می‌توانند اطلاعات مجاز حساب کاربر را دریافت کنند.</p>
+    </div>
+
+    <div class="feature">
+      <strong>🔗 اتصال برنامه‌ها</strong>
+      <p>برنامه‌های مختلف می‌توانند از سیستم احراز هویت Digital Studio استفاده کنند.</p>
+    </div>
+
+  </div>
+
+  <div class="info">
+    <strong>نکته امنیتی:</strong>
+    OAuth به برنامه‌ها اجازه نمی‌دهد رمز عبور کاربران را دریافت کنند.
+    دسترسی‌ها باید از طریق فرایند تأیید و توکن‌های معتبر مدیریت شوند.
+  </div>
+
+  <button class="primary" onclick="showRequest()">
+    + ساخت برنامه
+  </button>
+
+</section>
+
+
+<section class="panel" id="requestPage">
+
+  <span class="tag">APPLICATION REGISTRATION</span>
+
+  <h1>ساخت <span>برنامه</span></h1>
+
+  <p class="form-description">
+    برای معرفی برنامه‌ی خود به سیستم OAuth 2.1،
+    اطلاعات زیر را وارد کنید.
+  </p>
+
+  <form id="appForm">
+
+    <div class="form-group">
+      <label for="appName">نام برنامه</label>
+      <input id="appName" name="appName" required
+        placeholder="My Application">
+    </div>
+
+    <div class="form-group">
+      <label for="website">آدرس وب‌سایت برنامه</label>
+      <input id="website" name="website" type="url"
+        placeholder="https://example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="redirect">Redirect URI</label>
+      <input id="redirect" name="redirect" type="url" required
+        placeholder="https://example.com/callback">
+    </div>
+
+    <div class="form-group">
+      <label for="logo">آدرس لوگوی برنامه</label>
+      <input id="logo" name="logo" type="url"
+        placeholder="https://example.com/logo.png">
+    </div>
+
+    <div class="form-group">
+      <label for="email">ایمیل توسعه‌دهنده</label>
+      <input id="email" name="email" type="email" required readonly autocomplete="email"
+        placeholder="developer@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="description">توضیحات برنامه</label>
+      <textarea id="description" name="description"
+        placeholder="برنامه‌ی شما چه کاری انجام می‌دهد؟"></textarea>
+    </div>
+
+    <button class="primary" type="submit">
+      ارسال درخواست
+    </button>
+
+  </form>
+
+  <div class="message" id="formMessage">
+    فرم با موفقیت بررسی شد. این نسخه فقط رابط کاربری است؛
+    ثبت واقعی برنامه هنوز به سیستم مدیریت و تأیید سمت سرور متصل نشده است.
+  </div>
+
+  <p class="form-note">
+    ثبت برنامه به معنی تأیید خودکار آن نیست.
+    اطلاعات برنامه باید توسط مدیر سیستم بررسی شود.
+  </p>
+
+  <button class="secondary" onclick="showHome()">
+    بازگشت
+  </button>
+
+</section>
+
+</main>
+
+<footer>
+  Digital Studio © 2026
+  <br>
+  Secure Authentication • OAuth 2.1
+</footer>
+
+<script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+const homePage = document.getElementById("homePage");
+const requestPage = document.getElementById("requestPage");
+
+const SUPABASE_URL = "https://ltzymbvfntkmgqpjbhof.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qZM5pqboI9-Dq7BLay4L0Q_-A2UCVcj";
+
+const oauthSupabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const appForm = document.getElementById("appForm");
+const formMessage = document.getElementById("formMessage");
+const emailInput = document.getElementById("email");
+
+let currentUser = null;
+
+function showMessage(message) {
+  formMessage.textContent = message;
+  formMessage.style.display = "block";
+}
+
+async function loadOAuthAccount() {
+  const { data, error } = await oauthSupabase.auth.getSession();
+
+  if (error) {
+    console.error("OAuth session error:", error);
+    currentUser = null;
+    emailInput.value = "";
+    return;
+  }
+
+  currentUser = data.session?.user || null;
+  emailInput.value = currentUser?.email || "";
+}
+
+oauthSupabase.auth.onAuthStateChange((event, session) => {
+  currentUser = session?.user || null;
+  emailInput.value = currentUser?.email || "";
+});
+
+loadOAuthAccount();
+
+function showRequest() {
+  homePage.classList.add("hidden");
+  requestPage.classList.add("active");
+  formMessage.style.display = "none";
+  loadOAuthAccount();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showHome() {
+  requestPage.classList.remove("active");
+  homePage.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+appForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!this.reportValidity()) return;
+
+  const submitButton = appForm.querySelector('button[type="submit"]');
+  if (submitButton.disabled) return;
+
+  submitButton.disabled = true;
+  submitButton.textContent = "در حال ارسال...";
+
+  try {
+    const { data, error: sessionError } =
+      await oauthSupabase.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const user = data.session?.user;
+
+    if (!user) {
+      showMessage("برای ثبت درخواست، ابتدا وارد حساب Digital Studio شوید.");
+      return;
+    }
+
+    if (!user.email) {
+      showMessage("ایمیل معتبری برای حساب شما ثبت نشده است.");
+      return;
+    }
+
+    const requestData = {
+      user_id: user.id,
+      app_name: document.getElementById("appName").value.trim(),
+      website_url: document.getElementById("website").value.trim() || null,
+      redirect_uri: document.getElementById("redirect").value.trim(),
+      logo_url: document.getElementById("logo").value.trim() || null,
+      developer_email: user.email,
+      description: document.getElementById("description").value.trim() || null,
+      status: "pending"
+    };
+
+    const { error } = await oauthSupabase
+      .from("oauth_requests")
+      .insert(requestData);
+
+    if (error) throw error;
+
+    appForm.reset();
+    emailInput.value = user.email;
+
+    showMessage("درخواست برنامه با موفقیت ثبت شد! درخواست شما در انتظار بررسی مدیر است.");
+
+  } catch (error) {
+    console.error("OAuth request error:", error);
+    showMessage("ثبت درخواست انجام نشد. لطفاً اتصال اینترنت و تنظیمات حساب را بررسی کنید.");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "ارسال درخواست";
+  }
+});
+
+</script>
+
+</body>
+</html>
