@@ -1739,6 +1739,74 @@ font-size:12px;
 }
 </style>
 
+
+<style id="ds-multi-account-style">
+.ds-account-switcher{
+  width:100%;
+  margin-top:18px;
+  padding:13px;
+  border:1px solid rgba(110,165,255,.25);
+  border-radius:14px;
+  background:rgba(5,12,30,.55);
+  text-align:right;
+}
+.ds-account-switcher-title{
+  margin-bottom:10px;
+  color:#dce7ff;
+  font-size:13px;
+  font-weight:bold;
+}
+#dsSavedAccountsList{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.ds-saved-account{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px;
+  border:1px solid rgba(110,165,255,.18);
+  border-radius:10px;
+  background:rgba(25,40,75,.38);
+}
+.ds-saved-account-info{
+  min-width:0;
+  overflow-wrap:anywhere;
+  color:#e7edff;
+  font-size:12px;
+}
+.ds-saved-account-state{
+  display:block;
+  margin-top:4px;
+  color:#9fbaff;
+  font-size:10px;
+}
+.ds-saved-account button,
+.ds-account-add{
+  flex-shrink:0;
+  padding:7px 10px;
+  border:1px solid rgba(120,170,255,.4);
+  border-radius:8px;
+  color:#fff;
+  background:rgba(35,65,125,.65);
+  cursor:pointer;
+  font-family:inherit;
+  font-size:11px;
+}
+.ds-account-add{
+  width:100%;
+  margin-top:10px;
+  padding:10px;
+  font-size:12px;
+}
+.ds-saved-account button:disabled{
+  opacity:.55;
+  cursor:default;
+}
+</style>
+
 </head>
 
 
@@ -2327,6 +2395,14 @@ alt="Account"
 حساب کاربری
 </div>
 
+<div id="dsAccountSwitcher" class="ds-account-switcher">
+  <div class="ds-account-switcher-title">حساب‌های ذخیره‌شده</div>
+  <div id="dsSavedAccountsList"></div>
+  <button type="button" id="dsAddAccountButton" class="ds-account-add">
+    افزودن حساب دیگر با GitHub
+  </button>
+</div>
+
 <button
 class="oauthButton"
 onclick="location.href='OAuth%202.0.html'"
@@ -2365,7 +2441,14 @@ const SUPABASE_PUBLISHABLE_KEY =
 const supabaseClient =
 window.supabase.createClient(
 SUPABASE_URL,
-SUPABASE_PUBLISHABLE_KEY
+SUPABASE_PUBLISHABLE_KEY,
+{
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+}
 );
 
 
@@ -2555,7 +2638,7 @@ document
 async function logoutAccount(){
 
 const {error} =
-await supabaseClient.auth.signOut();
+await window.DSLogoutCurrentAccount();
 
 if(error){
 
@@ -2926,7 +3009,14 @@ const DIGITAL_STUDIO_SUPABASE_KEY =
 const digitalStudioSupabase =
 supabase.createClient(
 DIGITAL_STUDIO_SUPABASE_URL,
-DIGITAL_STUDIO_SUPABASE_KEY
+DIGITAL_STUDIO_SUPABASE_KEY,
+{
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+}
 );
 
 async function loadDigitalStudioAccount(){
@@ -3236,12 +3326,217 @@ console.log(
 <!-- /DIGITAL_STUDIO_ADMIN_ACCESS -->
 
 
+
+<!-- DIGITAL_STUDIO_MULTI_ACCOUNT_MANAGER -->
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "digital_studio_saved_accounts_v1";
+  let switchingAccount = false;
+
+  function readAccounts() {
+    try {
+      const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (error) {
+      console.error("Digital Studio: saved accounts could not be read", error);
+      return [];
+    }
+  }
+
+  function writeAccounts(accounts) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+      renderAccounts();
+    } catch (error) {
+      console.error("Digital Studio: saved accounts could not be stored", error);
+      if (typeof showMessage === "function") {
+        showMessage("ذخیره حساب‌ها انجام نشد؛ فضای مرورگر را بررسی کنید");
+      }
+    }
+  }
+
+  function saveSession(session) {
+    if (!session || !session.user || !session.user.id ||
+        !session.access_token || !session.refresh_token) return;
+
+    const accounts = readAccounts();
+    const id = session.user.id;
+    const previous = accounts.find(item => item.userId === id);
+
+    const snapshot = {
+      userId: id,
+      email: session.user.email || "بدون ایمیل",
+      avatar: session.user.user_metadata?.avatar_url ||
+              session.user.user_metadata?.picture || "",
+      user: session.user,
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+      expires_at: session.expires_at || null,
+      token_type: session.token_type || "bearer",
+      savedAt: previous?.savedAt || Date.now(),
+      updatedAt: Date.now()
+    };
+
+    const next = accounts.filter(item => item.userId !== id);
+    next.unshift(snapshot);
+    writeAccounts(next);
+  }
+
+  async function saveActiveAccount() {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    if (data && data.session) saveSession(data.session);
+    return data?.session || null;
+  }
+
+  function renderAccounts() {
+    const list = document.getElementById("dsSavedAccountsList");
+    if (!list) return;
+
+    list.replaceChildren();
+    const accounts = readAccounts();
+    const activeId = currentUser?.id || null;
+
+    if (!accounts.length) {
+      const empty = document.createElement("div");
+      empty.className = "ds-saved-account-info";
+      empty.textContent = "هنوز حساب ذخیره‌شده‌ای وجود ندارد.";
+      list.appendChild(empty);
+      return;
+    }
+
+    accounts.forEach(account => {
+      const row = document.createElement("div");
+      row.className = "ds-saved-account";
+
+      const info = document.createElement("div");
+      info.className = "ds-saved-account-info";
+      info.textContent = account.email || "حساب بدون ایمیل";
+
+      const state = document.createElement("span");
+      state.className = "ds-saved-account-state";
+      state.textContent = account.userId === activeId ? "حساب فعال" : "ذخیره‌شده";
+      info.appendChild(state);
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = account.userId === activeId ? "فعال" : "ورود";
+      button.disabled = account.userId === activeId || switchingAccount;
+      button.addEventListener("click", function () {
+        window.DSSwitchAccount(account.userId);
+      });
+
+      row.append(info, button);
+      list.appendChild(row);
+    });
+  }
+
+  window.DSSaveActiveAccount = saveActiveAccount;
+
+  window.DSSwitchAccount = async function (userId) {
+    if (switchingAccount) return;
+
+    const target = readAccounts().find(item => item.userId === userId);
+    if (!target) {
+      showMessage("این حساب در فهرست ذخیره‌شده‌ها پیدا نشد");
+      return;
+    }
+    if (currentUser && currentUser.id === userId) return;
+
+    switchingAccount = true;
+    renderAccounts();
+
+    try {
+      await saveActiveAccount();
+
+      const { error: signOutError } =
+        await supabaseClient.auth.signOut({ scope: "local" });
+
+      if (signOutError) throw signOutError;
+
+      const { data, error } = await supabaseClient.auth.setSession({
+        access_token: target.access_token,
+        refresh_token: target.refresh_token
+      });
+
+      if (error) throw error;
+      if (!data || !data.session) {
+        throw new Error("Supabase did not return a session");
+      }
+
+      saveSession(data.session);
+      closeAccount();
+      showMessage("حساب کاربری عوض شد");
+    } catch (error) {
+      console.error("Digital Studio account switch failed:", error);
+      showMessage("تعویض حساب انجام نشد؛ ممکن است نشست ذخیره‌شده منقضی شده باشد");
+    } finally {
+      switchingAccount = false;
+      renderAccounts();
+    }
+  };
+
+  window.DSLogoutCurrentAccount = async function () {
+    const { data, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const activeId = data?.session?.user?.id;
+    if (activeId) {
+      writeAccounts(readAccounts().filter(item => item.userId !== activeId));
+    }
+
+    return await supabaseClient.auth.signOut({ scope: "local" });
+  };
+
+  function attachSessionListener(client) {
+    if (!client || !client.auth) return;
+
+    client.auth.onAuthStateChange(function (_event, session) {
+      if (session) {
+        saveSession(session);
+      }
+      renderAccounts();
+    });
+  }
+
+  attachSessionListener(supabaseClient);
+  attachSessionListener(digitalStudioSupabase);
+
+  document.addEventListener("DOMContentLoaded", renderAccounts);
+
+  const addButton = document.getElementById("dsAddAccountButton");
+  if (addButton) {
+    addButton.addEventListener("click", function () {
+      closeAccount();
+      window.dispatchEvent(new Event("ds-login-github"));
+    });
+  }
+
+  window.addEventListener("load", async function () {
+    try {
+      await saveActiveAccount();
+    } catch (error) {
+      console.error("Digital Studio: initial session save failed", error);
+    }
+    renderAccounts();
+  });
+
+  window.DSRenderSavedAccounts = renderAccounts;
+})();
+</script>
+<!-- /DIGITAL_STUDIO_MULTI_ACCOUNT_MANAGER -->
+
+
 <script id="ds-login-button-events">
 window.addEventListener('ds-login-continue', function () {
   alert('مسیر ورود یا ثبت‌نام هنوز به این دکمه متصل نشده است.');
 });
 
-window.addEventListener('ds-login-github', function () {
+window.addEventListener('ds-login-github', async function () {
   if (!window.supabaseClient && typeof supabaseClient === 'undefined') {
     alert('اتصال Supabase در دسترس نیست.');
     return;
@@ -3256,6 +3551,16 @@ window.addEventListener('ds-login-github', function () {
 
   if (!client || !client.auth) {
     alert('اتصال ورود Supabase پیدا نشد.');
+    return;
+  }
+
+  try {
+    if (window.DSSaveActiveAccount) {
+      await window.DSSaveActiveAccount();
+    }
+  } catch (saveError) {
+    console.error("Could not save the current Digital Studio account:", saveError);
+    alert("ذخیره حساب فعلی ناموفق بود؛ ورود جدید آغاز نشد.");
     return;
   }
 
