@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OAuth Admin | Velora Studio</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+font-family:Tahoma,Arial,sans-serif;
+background:
+radial-gradient(circle at 15% 10%,#102b55,transparent 35%),
+radial-gradient(circle at 85% 80%,#101d43,transparent 35%),
+#050914;
+color:#edf5ff;
+min-height:100vh;
+padding:20px;
+}
+
+.container{max-width:1100px;margin:auto}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:15px;
+flex-wrap:wrap;
+margin-bottom:35px;
+}
+
+.brand{font-size:23px;font-weight:bold}
+.brand span{color:#49aaff}
+.subtitle{font-size:11px;color:#91a9c8;margin-top:7px}
+
+.admin-label{
+background:#102846;
+border:1px solid #23558a;
+color:#7fc4ff;
+padding:11px 15px;
+border-radius:12px;
+font-size:12px;
+}
+
+h1{font-size:26px;margin-bottom:12px}
+.description{color:#91a9c8;font-size:13px;line-height:2;margin-bottom:25px}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+gap:14px;
+margin-bottom:25px;
+}
+
+.stat,.panel{
+background:rgba(13,27,48,.85);
+border:1px solid #1b3555;
+border-radius:17px;
+padding:20px;
+}
+
+.stat small{color:#91a9c8}
+.stat strong{display:block;font-size:27px;color:#70bdff;margin-top:12px}
+
+.panel{margin-bottom:20px}
+.panel-title{font-size:17px;margin-bottom:18px}
+
+.toolbar{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:18px;
+}
+
+input,select{
+background:#071426;
+border:1px solid #294665;
+color:white;
+padding:13px;
+border-radius:11px;
+font-family:inherit;
+outline:none;
+}
+
+input{flex:1;min-width:170px}
+select{min-width:145px}
+
+button{
+border:0;
+border-radius:10px;
+padding:12px 16px;
+cursor:pointer;
+font-family:inherit;
+font-weight:bold;
+}
+
+.primary{background:#1769b1;color:white}
+.approve{background:#125d42;color:#8cffc6}
+.reject{background:#652b36;color:#ffb5bd}
+.details{background:#183c61;color:#b9ddff}
+
+.developer{
+border:1px solid #203c5c;
+background:#09182b;
+border-radius:14px;
+margin-top:13px;
+overflow:hidden;
+}
+
+.developer-head{
+padding:17px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:10px;
+cursor:pointer;
+}
+
+.developer-head h3{font-size:14px}
+.developer-head small{color:#91a9c8}
+
+.apps{padding:0 15px 15px}
+.app{
+border-top:1px solid #203c5c;
+padding:17px 5px;
+}
+
+.app-top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+flex-wrap:wrap;
+}
+
+.app h4{font-size:14px}
+.app p{
+font-size:12px;
+color:#91a9c8;
+line-height:2;
+margin-top:9px;
+overflow-wrap:anywhere;
+}
+
+.status{
+padding:7px 10px;
+border-radius:20px;
+font-size:11px;
+background:#493b18;
+color:#ffd66b;
+}
+
+.status.approved{background:#104331;color:#8cffc6}
+.status.rejected{background:#512630;color:#ffb5bd}
+
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions button{font-size:11px}
+
+.empty{
+text-align:center;
+padding:35px 10px;
+color:#91a9c8;
+font-size:13px;
+line-height:2;
+}
+
+.hidden{display:none!important}
+
+.modal{
+position:fixed;
+inset:0;
+background:#000b;
+display:flex;
+align-items:center;
+justify-content:center;
+padding:15px;
+z-index:10;
+}
+
+.modal-content{
+width:100%;
+max-width:600px;
+max-height:85vh;
+overflow:auto;
+background:#0b192c;
+border:1px solid #294665;
+border-radius:18px;
+padding:23px;
+}
+
+.modal-content h2{margin-bottom:20px;font-size:19px}
+.field{margin-bottom:16px}
+.field small{display:block;color:#78baff;margin-bottom:7px}
+.field div{font-size:13px;line-height:1.9;overflow-wrap:anywhere}
+.field a{color:#70bdff}
+.close{background:#243d5b;color:white;margin-top:10px}
+
+.message{
+padding:13px;
+border-radius:10px;
+background:#102846;
+color:#9ed2ff;
+font-size:12px;
+line-height:2;
+margin-bottom:15px;
+}
+
+.footer{text-align:center;color:#58718f;font-size:11px;padding:25px}
+
+@media(max-width:600px){
+body{padding:13px}
+h1{font-size:22px}
+.panel{padding:14px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+<div>
+<div class="brand">Digital <span>Studio</span></div>
+<div class="subtitle">OAuth Developer Management</div>
+</div>
+<div class="admin-label">مدیریت OAuth · hamitu106</div>
+</header>
+
+<h1>پنل مدیریت درخواست‌ها</h1>
+<p class="description">
+مدیریت درخواست‌های توسعه‌دهندگان، بررسی برنامه‌ها و کنترل وضعیت دسترسی OAuth.
+</p>
+
+<div id="message" class="message">
+این پنل برای مدیر مجاز طراحی شده است. اتصال امن مدیریتی هنوز باید در Supabase تنظیم شود.
+</div>
+
+<section class="stats">
+<div class="stat"><small>همه درخواست‌ها</small><strong id="total">۰</strong></div>
+<div class="stat"><small>در انتظار بررسی</small><strong id="pending">۰</strong></div>
+<div class="stat"><small>تأیید شده</small><strong id="approved">۰</strong></div>
+<div class="stat"><small>رد شده</small><strong id="rejected">۰</strong></div>
+</section>
+
+<section class="panel">
+<div class="panel-title">درخواست‌های توسعه‌دهندگان</div>
+
+<div class="toolbar">
+<input id="search" placeholder="جست‌وجوی برنامه یا توسعه‌دهنده...">
+<select id="filter">
+<option value="all">همه وضعیت‌ها</option>
+<option value="pending">در انتظار بررسی</option>
+<option value="approved">تأیید شده</option>
+<option value="rejected">رد شده</option>
+</select>
+<button class="primary" onclick="loadRequests()">تازه‌سازی</button>
+</div>
+
+<div id="requests">
+<div class="empty">برای نمایش درخواست‌ها، اتصال امن Supabase لازم است.</div>
+</div>
+</section>
+
+<div class="footer">Velora Studio © 2026</div>
+</div>
+
+<div id="modal" class="modal hidden" onclick="closeModal(event)">
+<div class="modal-content" onclick="event.stopPropagation()">
+<h2 id="modalTitle">جزئیات برنامه</h2>
+<div id="modalBody"></div>
+<button class="close" onclick="closeModal()">بستن</button>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://ltzymbvfntkmgqpjbhof.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qZM5pqboI9-Dq7BLay4L0Q_-A2UCVcj";
+const ADMIN_GITHUB_USERNAME = "hamitu106";
+
+let db = null;
+let allRequests = [];
+
+const faNumber = n => Number(n).toLocaleString("fa-IR");
+
+function escapeHTML(value){
+return String(value ?? "").replace(/[&<>"']/g,char=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+})[char]);
+}
+
+function statusText(status){
+return {
+pending:"در انتظار بررسی",
+approved:"تأیید شده",
+rejected:"رد شده"
+}[status] || status;
+}
+
+function updateStats(){
+document.getElementById("total").textContent=faNumber(allRequests.length);
+document.getElementById("pending").textContent=faNumber(allRequests.filter(x=>x.status==="pending").length);
+document.getElementById("approved").textContent=faNumber(allRequests.filter(x=>x.status==="approved").length);
+document.getElementById("rejected").textContent=faNumber(allRequests.filter(x=>x.status==="rejected").length);
+}
+
+function showMessage(text){
+document.getElementById("message").textContent=text;
+}
+
+function renderRequests(){
+const query=document.getElementById("search").value.trim().toLowerCase();
+const filter=document.getElementById("filter").value;
+
+let filtered=allRequests.filter(item=>{
+const matchesStatus=filter==="all" || item.status===filter;
+const text=[
+item.app_name,
+item.developer_email,
+item.website_url
+].join(" ").toLowerCase();
+
+return matchesStatus && text.includes(query);
+});
+
+const groups={};
+
+filtered.forEach(item=>{
+const key=item.developer_email || item.user_id || "بدون شناسه";
+if(!groups[key])groups[key]=[];
+groups[key].push(item);
+});
+
+const root=document.getElementById("requests");
+
+if(!filtered.length){
+root.innerHTML='<div class="empty">درخواستی مطابق جست‌وجوی شما پیدا نشد.</div>';
+return;
+}
+
+root.innerHTML=Object.entries(groups).map(([developer,apps],index)=>`
+<div class="developer">
+<div class="developer-head" onclick="toggleGroup(${index})">
+<div>
+<h3>${escapeHTML(developer)}</h3>
+<small>${faNumber(apps.length)} برنامه ثبت‌شده</small>
+</div>
+<span>⌄</span>
+</div>
+<div class="apps" id="group-${index}">
+${apps.map(item=>`
+<div class="app">
+<div class="app-top">
+<h4>${escapeHTML(item.app_name)}</h4>
+<span class="status ${escapeHTML(item.status)}">${escapeHTML(statusText(item.status))}</span>
+</div>
+<p>
+توسعه‌دهنده: ${escapeHTML(item.developer_email)}<br>
+تاریخ ثبت: ${escapeHTML(item.created_at ? new Date(item.created_at).toLocaleString("fa-IR") : "نامشخص")}
+</p>
+<div class="actions">
+<button class="details" onclick="showDetails('${item.id}')">جزئیات</button>
+${item.status==="pending" ? `
+<button class="approve" onclick="changeStatus('${item.id}','approved')">تأیید</button>
+<button class="reject" onclick="changeStatus('${item.id}','rejected')">رد درخواست</button>
+` : ""}
+</div>
+</div>
+`).join("")}
+</div>
+</div>
+`).join("");
+}
+
+function toggleGroup(index){
+document.getElementById("group-"+index)?.classList.toggle("hidden");
+}
+
+function showDetails(id){
+const item=allRequests.find(x=>String(x.id)===String(id));
+if(!item)return;
+
+const fields=[
+["نام برنامه",item.app_name],
+["وب‌سایت",item.website_url],
+["آدرس بازگشت",item.redirect_uri],
+["آدرس لوگو",item.logo_url],
+["ایمیل توسعه‌دهنده",item.developer_email],
+["توضیحات",item.description],
+["وضعیت",statusText(item.status)],
+["شناسه درخواست",item.id]
+];
+
+document.getElementById("modalTitle").textContent=item.app_name || "جزئیات برنامه";
+
+document.getElementById("modalBody").innerHTML=fields.map(([name,value])=>`
+<div class="field">
+<small>${escapeHTML(name)}</small>
+<div>${renderValue(name,value)}</div>
+</div>
+`).join("");
+
+document.getElementById("modal").classList.remove("hidden");
+}
+
+function renderValue(name,value){
+if(!value)return "ثبت نشده";
+
+const safe=escapeHTML(value);
+
+if(name==="وب‌سایت" || name==="آدرس لوگو"){
+try{
+const url=new URL(value);
+if(url.protocol==="https:" || url.protocol==="http:"){
+return `<a href="${escapeHTML(url.href)}" target="_blank" rel="noopener noreferrer">${safe}</a>`;
+}
+}catch(e){}
+}
+
+return safe;
+}
+
+function closeModal(event){
+if(event && event.target!==document.getElementById("modal"))return;
+document.getElementById("modal").classList.add("hidden");
+}
+
+async function loadRequests(){
+if(!db){
+showMessage("اتصال Supabase هنوز راه‌اندازی نشده است.");
+return;
+}
+
+showMessage("در حال دریافت درخواست‌ها...");
+
+const {data,error}=await db
+.from("oauth_requests")
+.select("*")
+.order("created_at",{ascending:false});
+
+if(error){
+showMessage("خطا در دریافت درخواست‌ها: "+error.message);
+return;
+}
+
+allRequests=data || [];
+updateStats();
+renderRequests();
+showMessage("اطلاعات درخواست‌ها دریافت شد.");
+}
+
+async function changeStatus(id,status){
+showMessage("تغییر وضعیت باید از طریق تابع امن مدیریتی انجام شود.");
+}
+
+document.getElementById("search").addEventListener("input",renderRequests);
+document.getElementById("filter").addEventListener("change",renderRequests);
+
+try{
+if(window.supabase?.createClient){
+db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
+}catch(error){
+showMessage("خطا در راه‌اندازی Supabase: "+error.message);
+}
+
+loadRequests();
+</script>
+</body>
+</html>
